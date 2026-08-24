@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Diagnóstico rápido · Pró-Gestão RPPS</title>
+<style>
+  :root{
+    --ink:#1b2a44; --azul:#2e5cb8;
+    --marca-verde:#2e9e77; --marca-ouro:#b39367; --marca-vinho:#976166;
+    --papel:#f7f6f2; --carta:#ffffff; --linha:#d9d6cc;
+    --cinza:#6b6f76; --cinza-bg:#eeece6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--ink);
+    font-family:Georgia,'Times New Roman',serif;-webkit-text-size-adjust:100%}
+  .ui{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  header{background:var(--ink);color:#fff;padding:18px 16px;border-bottom:3px solid var(--marca-verde)}
+  header .eyebrow{font-family:-apple-system,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8fa6d4;margin:0 0 4px}
+  header h1{font-size:19px;margin:0;line-height:1.25}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  .lede{font-family:-apple-system,sans-serif;font-size:13.5px;color:var(--cinza);line-height:1.5;margin:4px 0 16px}
+  .prog{position:sticky;top:0;background:var(--papel);padding:10px 0;z-index:5;
+    display:flex;align-items:center;gap:10px;font-family:-apple-system,sans-serif;font-size:12px;color:var(--cinza)}
+  .prog .bar{flex:1;height:8px;background:var(--cinza-bg);border-radius:99px;overflow:hidden}
+  .prog .bar>span{display:block;height:100%;width:0;background:var(--marca-verde);transition:width .3s}
+  .dim{font-family:-apple-system,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--marca-verde);margin:20px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--linha)}
+  .card{background:var(--carta);border:1px solid var(--linha);border-radius:10px;padding:14px 15px;margin:0 0 11px;transition:border-color .2s}
+  .card.answered{border-color:#bfe3d3}
+  .card.faltou{border-color:var(--marca-vinho);box-shadow:0 0 0 3px rgba(151,97,102,.15)}
+  .code{font-family:-apple-system,sans-serif;font-size:11.5px;font-weight:700;color:var(--ink);margin-bottom:7px}
+  .q{font-family:-apple-system,sans-serif;font-size:15px;line-height:1.4;margin:0 0 10px}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opts.row{flex-direction:row;gap:18px}
+  .opt{display:flex;align-items:flex-start;gap:9px;font-family:-apple-system,sans-serif;font-size:14.5px;line-height:1.4;
+    padding:8px 10px;border:1px solid var(--linha);border-radius:8px;cursor:pointer;background:#fff}
+  .opt:has(input:checked){border-color:var(--marca-verde);background:#f0f9f4}
+  .opt input{margin-top:2px;accent-color:var(--marca-verde);width:18px;height:18px;flex:none}
+  .sub{padding:10px 0;border-top:1px dashed var(--linha)}
+  .sub:first-child{border-top:0;padding-top:2px}
+  .selo-ess{display:inline-block;font-family:-apple-system,sans-serif;font-size:9.5px;font-weight:700;
+    background:#fff6df;color:#7a5f1f;border:1px solid #e6d29a;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+  .actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--papel) 22%);padding:16px 0 20px;margin-top:10px}
+  .btn{width:100%;font-family:-apple-system,sans-serif;font-size:16px;font-weight:700;
+    padding:15px;border-radius:10px;border:none;background:var(--marca-verde);color:#fff;cursor:pointer}
+  .btn:disabled{background:#a9c9bb}
+  .btn.sec{background:#fff;color:var(--ink);border:1.5px solid var(--linha);margin-top:8px;font-weight:600}
+  /* telas de estado */
+  .tela{display:none}
+  .tela.on{display:block}
+  .center{text-align:center;padding:40px 16px}
+  .center .big{font-size:52px;margin:0 0 8px}
+  .center h2{font-size:22px;margin:0 0 10px}
+  .center p{font-family:-apple-system,sans-serif;font-size:14.5px;color:var(--cinza);line-height:1.55;max-width:420px;margin:0 auto 8px}
+  .mini-med{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:20px auto}
+  .mini-med .m{background:var(--carta);border:1px solid var(--linha);border-radius:10px;padding:10px 4px}
+  .mini-med .p{font-family:-apple-system,sans-serif;font-size:22px;font-weight:700}
+  .mini-med .l{font-family:-apple-system,sans-serif;font-size:10px;color:var(--cinza);letter-spacing:.05em}
+  .erro{background:#fdeceb;border:1px solid #f0b8b3;color:#8a2a20;border-radius:8px;padding:12px;
+    font-family:-apple-system,sans-serif;font-size:13.5px;margin:12px 0;display:none}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Pró-Gestão RPPS · Diagnóstico rápido</p>
+  <h1 id="hdr-tit">Como está a aderência do seu RPPS?</h1>
+</header>
+
+<main>
+  <!-- TELA 1: PERGUNTAS -->
+  <section id="tela-form" class="tela on">
+    <p class="lede">Responda com base na situação atual do seu RPPS. Ao final, sua resposta entra no painel coletivo projetado na sala. As ações internas mais simples já são consideradas atendidas.</p>
+    <div class="prog"><div class="bar"><span id="pg-fill"></span></div><span id="pg-cont">0 de 0</span></div>
+    <div id="form"></div>
+    <div class="erro" id="erro"></div>
+    <div class="actions">
+      <button class="btn" id="btn-enviar" onclick="enviar()">Enviar minha resposta</button>
+    </div>
+  </section>
+
+  <!-- TELA 2: ENVIANDO -->
+  <section id="tela-load" class="tela">
+    <div class="center">
+      <div class="big">⏳</div>
+      <h2>Enviando…</h2>
+      <p class="ui">Registrando sua resposta no painel da sala.</p>
+    </div>
+  </section>
+
+  <!-- TELA 3: OBRIGADO + resultado individual -->
+  <section id="tela-ok" class="tela">
+    <div class="center">
+      <div class="big">✓</div>
+      <h2>Resposta registrada!</h2>
+      <p class="ui">Obrigado. Sua avaliação já faz parte do painel coletivo projetado na sala.</p>
+      <p class="ui" style="font-weight:700;color:var(--ink);margin-top:18px">Sua estimativa individual:</p>
+      <div class="mini-med" id="meu-resultado"></div>
+      <p class="ui" style="font-size:12px">Percentual de ações que o seu RPPS alcança em cada nível. Estimativa de sensibilização — não substitui o diagnóstico detalhado.</p>
+    </div>
+  </section>
+</main>
+
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="motor-rapido.js"></script>
+<script>
+/* ---------- estado ---------- */
+const resp={}; // code -> resposta (sn:'sim'/'nao'; mult:idx; cum:{i:'sim'/'nao'})
+let sb=null;
+
+/* ---------- render das perguntas ---------- */
+function render(){
+  const host=document.getElementById('form'); host.innerHTML='';
+  let lastDim=null;
+  RAPIDO.forEach(it=>{
+    if(it.tipo==='fixo') return;
+    if(it.dim!==lastDim){ const h=document.createElement('div'); h.className='dim'; h.textContent=it.dim; host.appendChild(h); lastDim=it.dim; }
+    const card=document.createElement('div'); card.className='card'; card.id='c-'+it.code;
+    let html=`<div class="code">${it.code} · ${it.rot}${it.ess?' <span class="selo-ess">ESSENCIAL</span>':''}</div>`;
+    if(it.tipo==='sn'){
+      html+=`<div class="q">${it.q}</div><div class="opts row">
+        <label class="opt"><input type="radio" name="r-${it.code}" onchange="setResp('${it.code}','sim',this)"> Sim</label>
+        <label class="opt"><input type="radio" name="r-${it.code}" onchange="setResp('${it.code}','nao',this)"> Não</label></div>`;
+    } else if(it.tipo==='mult'){
+      html+=`<div class="q">${it.q}</div><div class="opts">`;
+      it.opts.forEach((o,oi)=>{ html+=`<label class="opt"><input type="radio" name="r-${it.code}" onchange="setResp('${it.code}',${oi},this)"> ${o.t}</label>`; });
+      html+='</div>';
+    } else if(it.tipo==='cum'){
+      html+='<div>';
+      it.subs.forEach((s,si)=>{
+        html+=`<div class="sub"><div class="q">${s.q}</div><div class="opts row">
+          <label class="opt"><input type="radio" name="r-${it.code}-${si}" onchange="setCum('${it.code}',${si},'sim',this)"> Sim</label>
+          <label class="opt"><input type="radio" name="r-${it.code}-${si}" onchange="setCum('${it.code}',${si},'nao',this)"> Não</label></div></div>`;
+      });
+      html+='</div>';
+    }
+    card.innerHTML=html; host.appendChild(card);
+  });
+  atualizaProg();
+}
+function setResp(code,val,el){ resp[code]=val; el.closest('.card').classList.add('answered'); atualizaProg(); }
+function setCum(code,si,val,el){ (resp[code]=resp[code]||{})[si]=val; el.closest('.card').classList.add('answered'); atualizaProg(); }
+
+function totalPerg(){ return RAPIDO.filter(it=>it.tipo!=='fixo').length; }
+function completas(){
+  let n=0;
+  RAPIDO.forEach(it=>{ if(it.tipo==='fixo')return;
+    if(it.tipo==='cum'){ const r=resp[it.code]; if(r&&Object.keys(r).length===it.subs.length)n++; }
+    else if(resp[it.code]!==undefined) n++; });
+  return n;
+}
+function atualizaProg(){ const t=totalPerg(),c=completas();
+  document.getElementById('pg-cont').textContent=c+' de '+t;
+  document.getElementById('pg-fill').style.width=(t?Math.round(c/t*100):0)+'%';
+}
+
+/* ---------- envio ---------- */
+function tela(id){ document.querySelectorAll('.tela').forEach(s=>s.classList.remove('on')); document.getElementById('tela-'+id).classList.add('on'); window.scrollTo(0,0); }
+
+async function enviar(){
+  // valida completude
+  const faltando=RAPIDO.filter(it=>it.tipo!=='fixo' && nivelRapido(it,resp)===null);
+  if(faltando.length){
+    const err=document.getElementById('erro');
+    err.style.display='block';
+    err.textContent='Faltam '+faltando.length+' pergunta(s). Role para cima e responda todas antes de enviar.';
+    const prim=document.getElementById('c-'+faltando[0].code);
+    if(prim){ prim.classList.add('faltou'); prim.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>prim.classList.remove('faltou'),2500); }
+    return;
+  }
+  document.getElementById('erro').style.display='none';
+  document.getElementById('btn-enviar').disabled=true;
+
+  const niveis=calcularNiveis(resp); // {code: nivel} — payload compacto
+  tela('load');
+
+  try{
+    if(!sb) throw new Error('supabase-nao-configurado');
+    const { error } = await sb.from('respostas').insert({ sala: window.SALA, niveis: niveis });
+    if(error) throw error;
+    mostrarMeuResultado(niveis);
+    tela('ok');
+  }catch(e){
+    // fallback: mostra resultado individual mesmo sem conseguir gravar
+    mostrarMeuResultado(niveis);
+    tela('ok');
+    const err=document.getElementById('erro');
+    // aviso discreto na tela ok
+    const box=document.querySelector('#tela-ok .center');
+    const aviso=document.createElement('p');
+    aviso.className='ui'; aviso.style.color='#8a6d1f'; aviso.style.fontSize='12px'; aviso.style.marginTop='14px';
+    aviso.textContent='Observação: não foi possível registrar no painel coletivo agora (verifique a conexão), mas sua estimativa individual está acima.';
+    box.appendChild(aviso);
+    console.error('Falha ao enviar:', e);
+  }
+}
+
+function mostrarMeuResultado(niveis){
+  const total=RAPIDO.length;
+  const host=document.getElementById('meu-resultado'); host.innerHTML='';
+  for(let n=1;n<=4;n++){
+    const c=RAPIDO.filter(it=>{const x=niveis[it.code]; return x!==null&&x!==undefined&&x>=n;}).length;
+    const p=Math.round(c/total*100);
+    const cor=p>=80?'var(--marca-verde)':p>=50?'var(--marca-ouro)':'var(--marca-vinho)';
+    host.innerHTML+=`<div class="m"><div class="p" style="color:${cor}">${p}%</div><div class="l">Nível ${ROMAN[n]}</div></div>`;
+  }
+}
+
+/* ---------- init ---------- */
+(function init(){
+  render();
+  try{
+    if(window.SUPABASE_URL && window.SUPABASE_URL.indexOf('COLE_AQUI')===-1){
+      sb = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    }
+  }catch(e){ console.error('Supabase não inicializado:', e); }
+})();
+</script>
+</body>
+</html>

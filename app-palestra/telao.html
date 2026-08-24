@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel ao vivo · Pró-Gestão RPPS</title>
+<style>
+  :root{
+    --ink:#1b2a44; --azul:#2e5cb8;
+    --marca-verde:#2e9e77; --marca-ouro:#b39367; --marca-vinho:#976166;
+    --papel:#f7f6f2; --carta:#ffffff; --linha:#d9d6cc;
+    --cinza:#6b6f76; --cinza-bg:#eeece6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow-x:hidden}
+  .wrap{max-width:1200px;margin:0 auto;padding:26px 30px 40px;min-height:100vh;display:flex;flex-direction:column}
+  .topo{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:8px}
+  .topo .eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8fa6d4;margin:0}
+  .topo h1{font-size:30px;margin:2px 0 0}
+  .contador{text-align:right;flex:none}
+  .contador .num{font-size:52px;font-weight:800;line-height:1;color:var(--marca-verde)}
+  .contador .lab{font-size:13px;color:#b9c4d8;letter-spacing:.04em}
+  .flash{animation:flash .8s ease}
+  @keyframes flash{0%{color:#fff}30%{color:var(--marca-verde)}100%{color:var(--marca-verde)}}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:24px;flex:1}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .painel{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:24px}
+  .painel h2{font-size:18px;margin:0 0 4px;color:#fff}
+  .painel .sub{font-size:13px;color:#9fb0cc;margin:0 0 20px}
+
+  /* medidores média */
+  .meds{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .med{text-align:center}
+  .med svg{width:100%;height:auto;max-width:150px}
+  .med .cap{font-size:14px;font-weight:700;color:#cdd6e6;margin-top:2px}
+  .pct-txt{font-size:30px;font-weight:800}
+  .lbl-txt{font-size:13px;font-weight:700;fill:#9fb0cc;letter-spacing:.06em}
+
+  /* barras distribuição */
+  .barras{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+  .barra .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .barra .nome{font-size:15px;font-weight:700}
+  .barra .val{font-size:14px;color:#cdd6e6}
+  .barra .val b{font-size:20px;color:#fff}
+  .track{height:26px;background:rgba(255,255,255,.09);border-radius:8px;overflow:hidden}
+  .fill{height:100%;border-radius:8px;transition:width .7s cubic-bezier(.2,.7,.3,1);min-width:2px}
+
+  .rodape{margin-top:24px;text-align:center;color:#8092b0;font-size:12.5px;line-height:1.5}
+  .vazio{text-align:center;color:#9fb0cc;padding:60px 20px;font-size:17px}
+  .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--marca-verde);margin-right:8px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
+  .cfgerro{background:#5a1e1a;border:1px solid #a5453b;border-radius:10px;padding:16px 20px;margin:20px 0;font-size:14px;color:#ffd9d4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div>
+      <p class="eyebrow"><span class="pulse"></span>Painel ao vivo · Pró-Gestão RPPS</p>
+      <h1>Aderência dos RPPS na sala</h1>
+    </div>
+    <div class="contador">
+      <div class="num" id="contador">0</div>
+      <div class="lab">RPPS responderam</div>
+    </div>
+  </div>
+
+  <div id="cfgerro" class="cfgerro" style="display:none"></div>
+
+  <div id="conteudo">
+    <div class="vazio" id="vazio">Aguardando as primeiras respostas… aponte a câmera para o QR code e responda no celular.</div>
+
+    <div class="grid" id="grid" style="display:none">
+      <!-- MÉDIA -->
+      <div class="painel">
+        <h2>Aderência média da sala</h2>
+        <p class="sub">Percentual médio de ações que os RPPS presentes alcançam em cada nível.</p>
+        <div class="meds" id="meds"></div>
+      </div>
+      <!-- DISTRIBUIÇÃO -->
+      <div class="painel">
+        <h2>Quantos RPPS alcançariam cada nível</h2>
+        <p class="sub">Número de RPPS cuja aderência estimada chega a cada nível de certificação.</p>
+        <div class="barras" id="barras"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rodape">
+    Estimativa de sensibilização baseada em perguntas resumidas sobre as 24 ações do Pró-Gestão. As ações internas mais simples são consideradas atendidas. Não substitui o diagnóstico detalhado nem a auditoria de certificação.
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="motor-rapido.js"></script>
+<script>
+let sb=null, subs=[], ultimoN=0;
+
+function corPct(p){ return p>=80?'#2e9e77': p>=50?'#b39367':'#c77b80'; }
+function corNivel(n){ return ['','#5b8def','#4a9d8e','#2e9e77','#b39367'][n]; }
+
+function renderMedia(ag){
+  const host=document.getElementById('meds'); 
+  const ROMAN2=['','I','II','III','IV'];
+  let html='';
+  for(let n=1;n<=4;n++){
+    const p=ag.mediaPct[n], cor=corPct(p);
+    const R=54, C2=2*Math.PI*R, dash=(p/100)*C2;
+    html+=`<div class="med"><svg viewBox="0 0 140 140">
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="13"/>
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="${cor}" stroke-width="13" stroke-linecap="round"
+        stroke-dasharray="${dash.toFixed(1)} ${(C2-dash).toFixed(1)}" transform="rotate(-90 70 70)"/>
+      <text x="70" y="66" text-anchor="middle" class="pct-txt" fill="${cor}">${p}%</text>
+      <text x="70" y="90" text-anchor="middle" class="lbl-txt">Nível ${ROMAN2[n]}</text>
+    </svg></div>`;
+  }
+  host.innerHTML=html;
+}
+
+function renderDistrib(ag){
+  const host=document.getElementById('barras');
+  const ROMAN2=['','I','II','III','IV'];
+  let html='';
+  for(let n=1;n<=4;n++){
+    const q=ag.distrib[n], pct=ag.n? Math.round(q/ag.n*100):0, cor=corNivel(n);
+    html+=`<div class="barra">
+      <div class="top"><span class="nome">Nível ${ROMAN2[n]}</span>
+        <span class="val"><b>${q}</b> de ${ag.n} · ${pct}%</span></div>
+      <div class="track"><div class="fill" style="width:${pct}%;background:${cor}"></div></div>
+    </div>`;
+  }
+  host.innerHTML=html;
+}
+
+function atualizar(){
+  const ag=agregarSala(subs);
+  document.getElementById('contador').textContent=ag.n;
+  if(ag.n!==ultimoN){
+    const c=document.getElementById('contador');
+    c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    ultimoN=ag.n;
+  }
+  if(ag.n===0){ document.getElementById('vazio').style.display='block'; document.getElementById('grid').style.display='none'; return; }
+  document.getElementById('vazio').style.display='none';
+  document.getElementById('grid').style.display='grid';
+  renderMedia(ag); renderDistrib(ag);
+}
+
+async function carregarInicial(){
+  const { data, error } = await sb.from('respostas').select('niveis').eq('sala', window.SALA);
+  if(error){ console.error(error); return; }
+  subs = data.map(r=>r.niveis);
+  atualizar();
+}
+
+function assinarRealtime(){
+  sb.channel('sala-respostas')
+    .on('postgres_changes',
+      { event:'INSERT', schema:'public', table:'respostas', filter:'sala=eq.'+window.SALA },
+      (payload)=>{ subs.push(payload.new.niveis); atualizar(); })
+    .subscribe();
+}
+
+(function init(){
+  const cfgErro=document.getElementById('cfgerro');
+  if(!window.SUPABASE_URL || window.SUPABASE_URL.indexOf('COLE_AQUI')!==-1){
+    cfgErro.style.display='block';
+    cfgErro.innerHTML='<b>Configuração pendente.</b> Abra o arquivo <code>config.js</code> e cole a URL e a chave anon do seu projeto Supabase. Veja o passo a passo em COMO-CONFIGURAR.md.';
+    return;
+  }
+  try{
+    sb=supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    carregarInicial();
+    assinarRealtime();
+  }catch(e){
+    cfgErro.style.display='block';
+    cfgErro.textContent='Erro ao conectar ao Supabase: '+e.message;
+  }
+})();
+</script>
+</body>
+</html>
